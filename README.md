@@ -85,6 +85,10 @@ kpackagetool6 --type Plasma/Applet --install dist/io.github.yuanphoenix.lunarclo
 字号（px） = 行高 ÷ 该字体的行高系数（用 FontMetrics 现量，换字体也不会错）
 ```
 
+面板里各档实际效果（左：44 厚面板的三种日期方案；右：64 厚面板）：
+
+![panel sizes](preview/panel-sizes.png)
+
 由此带来两个结果：
 
 - 面板调厚，字号自动变大，不用再改配置；
