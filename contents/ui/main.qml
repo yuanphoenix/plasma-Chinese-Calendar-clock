@@ -38,7 +38,7 @@ PlasmoidItem {
         case "large":
             return 1.0
         default:
-            return 0.97
+            return 0.96
         }
     }
 

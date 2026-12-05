@@ -9,7 +9,7 @@ import org.kde.kirigami as Kirigami
  * 字号不写死：面板给多高，字就多大。
  *   budget  = 面板实际给这个部件的高度（DIP；44 厚面板通常只有 28）
  *   occupy  = 用户选的字号档位：用掉 budget 的多少
- * 行高按 66% / 34% 分给时间和日期，再按行高反算字号，
+ * 两行时行高按「面板越薄、第二行占比越高」分（28px 时约 55/45，48px 时约 64/36），再按行高反算字号，
  * 所以两行加起来永远 ≤ 预算，不会被面板裁掉一截。
  * 想两行都更大只能把面板调厚（预算变大，字号自动跟着涨）。
  */
@@ -49,9 +49,14 @@ ColumnLayout {
     readonly property real lineRatioTime: Math.max(1, fmTime.height / 100)
     readonly property real lineRatioSub: Math.max(1, fmSub.height / 100)
 
-    // 两行模式：时间占 66%，其余给第二行；行高取整，保证两行之和 ≤ 预算
-    readonly property real timeLineH: Math.floor(hasSubLine ? textHeight * 0.66 : textHeight)
-    readonly property real subLineH: Math.max(0, Math.floor(textHeight) - timeLineH)
+    // 两行模式的行占比：面板越薄，第二行越难读，就多分一点给它
+    // （28px → 第二行 45%，48px → 36%，中间线性过渡）
+    readonly property real subShare: Math.max(0.36, Math.min(0.45, 0.45 - (budget - 28) * 0.0045))
+
+    // 两行模式没有余量可分，直接占满面板高度（档位只影响单行）
+    readonly property real timeLineH: hasSubLine ? Math.floor(budget * (1 - subShare))
+                                                 : Math.floor(textHeight)
+    readonly property real subLineH: hasSubLine ? Math.max(0, Math.floor(budget) - timeLineH) : 0
 
     readonly property int timePx: Math.max(6, Math.floor(timeLineH / lineRatioTime))
     readonly property int subPx: Math.max(6, Math.floor(subLineH / lineRatioSub))
