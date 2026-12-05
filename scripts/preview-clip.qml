@@ -29,12 +29,12 @@ Window {
 
         Repeater {
             model: [
-                { title: "44 面板 · 单行 · 标准", mode: "none", occupy: 0.97, time: "14:32", budget: 28 },
-                { title: "44 面板 · 两行 · 标准", mode: "solar", occupy: 0.96, time: "14:32", budget: 28 },
-                { title: "44 面板 · 两行 · 大", mode: "solar", occupy: 1.0, time: "14:32", budget: 28 },
-                { title: "44 面板 · 右侧日期 · 大", mode: "solarInline", occupy: 1.0, time: "14:32", budget: 28 },
-                { title: "64 面板 · 两行 · 标准", mode: "solar", occupy: 0.97, time: "14:32", budget: 48 },
-                { title: "64 面板 · 两行 · 大", mode: "solar", occupy: 1.0, time: "14:32", budget: 48 }
+                { title: "44 面板 · 单行 · 小", mode: "none", occupy: 0.66, time: "14:32", budget: 28 },
+                { title: "44 面板 · 单行 · 标准", mode: "none", occupy: 0.71, time: "14:32", budget: 28 },
+                { title: "44 面板 · 单行 · 大", mode: "none", occupy: 0.76, time: "14:32", budget: 28 },
+                { title: "44 面板 · 两行日期", mode: "solar", occupy: 0.71, time: "14:32", budget: 28 },
+                { title: "44 面板 · 日期在时间右侧", mode: "solarInline", occupy: 0.76, time: "14:32", budget: 28 },
+                { title: "64 面板 · 两行日期", mode: "solar", occupy: 0.71, time: "14:32", budget: 48 }
             ]
 
             Item {

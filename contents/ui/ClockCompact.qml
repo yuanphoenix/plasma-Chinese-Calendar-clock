@@ -53,9 +53,11 @@ ColumnLayout {
     // （28px → 第二行 45%，48px → 36%，中间线性过渡）
     readonly property real subShare: Math.max(0.36, Math.min(0.45, 0.45 - (budget - 28) * 0.0045))
 
-    // 两行模式没有余量可分，直接占满面板高度（档位只影响单行）
+    // 两行模式没有余量可分，直接占满面板高度（档位只影响纯时间）；
+    // 日期放右侧是一行，也占满高度——这个档位存在的意义就是「日期要大」。
     readonly property real timeLineH: hasSubLine ? Math.floor(budget * (1 - subShare))
-                                                 : Math.floor(textHeight)
+                                 : hasInlineText ? Math.floor(budget)
+                                 : Math.floor(textHeight)
     readonly property real subLineH: hasSubLine ? Math.max(0, Math.floor(budget) - timeLineH) : 0
 
     readonly property int timePx: Math.max(6, Math.floor(timeLineH / lineRatioTime))

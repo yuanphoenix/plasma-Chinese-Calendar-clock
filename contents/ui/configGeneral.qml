@@ -35,6 +35,8 @@ Kirigami.FormLayout {
 
     QQC2.ComboBox {
         id: timeScaleCombo
+        // 两行模式会占满面板高度，这个档位就没有意义了，隐藏掉免得以为「设置没反应」
+        visible: subLineCombo.currentValue !== "solar" && subLineCombo.currentValue !== "lunar"
         Kirigami.FormData.label: "面板字号："
         textRole: "text"
         valueRole: "value"
@@ -43,6 +45,16 @@ Kirigami.FormLayout {
             { text: "标准", value: "normal" },
             { text: "大（占满面板高度）", value: "large" }
         ]
+    }
+
+    QQC2.Label {
+        visible: !timeScaleCombo.visible
+        Kirigami.FormData.label: "面板字号："
+        text: "两行会占满面板高度，字号自动算；想让日期更大可改「时间右侧」，或把面板调厚"
+        font.pointSize: Kirigami.Theme.smallFont.pointSize
+        color: Kirigami.Theme.disabledTextColor
+        wrapMode: Text.WordWrap
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 22
     }
 
     QQC2.Label {

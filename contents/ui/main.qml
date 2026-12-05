@@ -30,15 +30,16 @@ PlasmoidItem {
 
     readonly property bool withSeconds: Plasmoid.configuration.showSeconds
 
-    // 面板字号：小 / 标准 / 大 —— 表示用掉面板可用高度的多少
+    // 面板字号：小 / 标准 / 大 —— 单行模式下用掉面板可用高度的多少
+    // （两行模式占满整块高度，档位不参与，见 ClockCompact.qml）
     readonly property real panelOccupy: {
         switch (Plasmoid.configuration.panelTimeScale) {
         case "small":
-            return 0.90
+            return 0.66
         case "large":
-            return 1.0
+            return 0.76
         default:
-            return 0.96
+            return 0.71
         }
     }
 
