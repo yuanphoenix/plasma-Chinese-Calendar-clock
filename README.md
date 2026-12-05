@@ -22,8 +22,10 @@
 
 ## 功能
 
-- **面板只显示时间**：`HH:mm`，可选第二行（农历日 / 公历日期）
+- **面板只显示时间**：`HH:mm`，日期可放在第二行，或放在时间右侧（单行、字明显更大）
+- **字号跟着面板高度走**：面板调厚字就变大；两行模式按 66% / 34% 分行高，永远不会被面板裁掉一截
 - **点击展开 / 再点收起**：面板部件自己处理点击（Plasma 6 不会代劳）
+- **弹窗可拖拽改大小**：拖动弹窗边缘放大时，表头与月历格子、字号一起等比放大，铺满整个弹窗
 - **悬停提示**：农历几月几日 + 干支 + 生肖 + 节气 + 今日放假/调休
 - **月历**：
   - 每格公历日 + 农历日；初一显示月名（十月），闰月标「闰」
@@ -66,12 +68,32 @@ kpackagetool6 --type Plasma/Applet --install dist/io.github.yuanphoenix.lunarclo
 | 选项 | 默认 | 说明 |
 | --- | --- | --- |
 | 显示秒 | 关 | 面板时间是否带秒 |
-| 面板第二行 | 不显示 | 只显示时间时最像数字时钟；可改农历日或公历日期 |
-| 面板字号 | 标准 | 小 / 标准 / 大 |
+| 面板日期 | 不显示 | 放第二行（农历日 / 公历日期），或放时间右侧（同样高度里字更大） |
+| 面板字号 | 标准 | 小 / 标准 / 大 —— 表示用掉面板高度的多少；面板越厚，三档都越大 |
 | 显示传统节日 | 开 | 月历里是否标春节、中秋等 |
 | 显示二十四节气 | 开 | 月历里是否标立春、冬至等 |
 | 显示放假/调休角标 | 开 | 是否显示「休」「班」 |
 | 显示干支纪年 | 开 | 悬停与展开视图里的「丙午年 · 属马」 |
+
+## 尺寸与缩放
+
+面板部件的高度**不是它能申请的**，而是面板给的固定预算：44 厚面板只给 28px，64 厚给 48px。
+所以面板里的字号由这个预算反算（`ClockCompact.qml`）：
+
+```
+行高（px） = 预算 × 档位占用比例 × 行占比
+字号（px） = 行高 ÷ 该字体的行高系数（用 FontMetrics 现量，换字体也不会错）
+```
+
+由此带来两个结果：
+
+- 面板调厚，字号自动变大，不用再改配置；
+- 28px 里塞两行，时间只有 13px 上下、日期只有 7px 上下，这是物理上限。
+  想要日期更大，用「公历日期（时间右侧）」档（同样 28px 下日期能到 11px），或者把面板加到 64。
+
+展开视图（`PopupView.qml`）反过来按**弹窗实际尺寸**缩放：Plasma 的 `AppletPopup`
+本来就可拖拽改大小（拖动边缘），缩放系数取宽高两个比例的几何平均值（限制在 0.75–2.4 倍），
+表头、格子、字号一起变，所以放大后不会只剩一块空白。
 
 ## 数据来源与精度
 
@@ -102,16 +124,18 @@ contents/
   js/lunar.js                 农历 / 节气 / 干支 / 节日（纯函数，可 node 单测）
   js/holidays.js              节假日与调休（脚本生成，勿手改）
   ui/main.qml                 部件入口：紧凑 = 时钟，展开 = 时钟 + 月历
-  ui/ClockCompact.qml         面板里的时钟
+  ui/ClockCompact.qml         面板里的时钟（字号由面板给的高度反算）
   ui/ClockHeader.qml          展开视图顶部（时间 + 日期 + 农历）
-  ui/CalendarView.qml         月历网格（可独立渲染）
+  ui/CalendarView.qml         月历网格（可独立渲染；fluid 模式铺满给定区域）
+  ui/PopupView.qml            展开视图整体（按弹窗尺寸缩放）
   ui/configGeneral.qml        配置界面
 scripts/
   gen-holidays.py             生成 holidays.js（--require-year 供 CI 用）
   install.sh                  安装 / 更新到 ~/.local/share
   build-package.sh            打包 .plasmoid
   render-preview.sh           生成 preview/ 截图（offscreen 渲染，无需 Plasma 会话）
-  preview-clip.qml            在面板真实高度（28px）里检查两行是否被裁
+  preview-clip.qml            在面板真实高度（28 / 48px）里检查两行是否被裁，打印实际字号
+  preview-popup-scale.qml     三种弹窗尺寸下检查是否铺满、是否等比放大
   preview-*.qml               渲染用的临时窗口
 .github/workflows/
   update-holidays.yml         节假日数据自动更新
@@ -135,11 +159,13 @@ node -e 'const L=require("/tmp/lunar.js"); console.log(L.solarToLunar(2026,11,7)
 ./scripts/render-preview.sh
 ```
 
-三个容易踩的坑，记在这里：
+几个容易踩的坑，记在这里：
 
 1. 面板部件的宽度必须绑到内容（`implicitWidth` / `Layout.minimumWidth`），否则面板按 0 宽布局、内容溢出被裁；
-2. 点击展开要自己用 `MouseArea` 翻转 `expanded`，Plasma 6 不再替部件处理点击；
-3. 配置页必须在 `contents/config/config.qml` 里用 `ConfigModel` 声明（`source` 相对 `contents/ui/`）。**光有 `configGeneral.qml` 不会被加载**——配置对话框只会显示「关于」和「快捷键」两个内置页，看起来就像没有任何选项。
+2. 面板给的高度是**固定预算**（44 厚 → 28px，64 厚 → 48px），写死字号一定出问题：调大档位没用、两行会被裁。字号必须由预算反算（`ClockCompact.qml`），并且 `implicitHeight` 要用常量——否则「字号 ← 高度 ← 内容高度 ← 字号」会形成绑定环。用 `pointSize` 反算行高还常常差 1–2px（pointSize 会按 DPI 取整成像素），所以这里用 `pixelSize`；
+3. 点击展开要自己用 `MouseArea` 翻转 `expanded`，Plasma 6 不再替部件处理点击；
+4. 展开的弹窗是可拖拽改大小的（`AppletPopup` 会把尺寸存进配置的 `popupWidth`/`popupHeight`）。内容如果按固定尺寸排版，用户放大后只会看到一大块空白，所以 `PopupView` 按窗口实际尺寸算缩放；
+5. 配置页必须在 `contents/config/config.qml` 里用 `ConfigModel` 声明（`source` 相对 `contents/ui/`）。**光有 `configGeneral.qml` 不会被加载**——配置对话框只会显示「关于」和「快捷键」两个内置页，看起来就像没有任何选项。
 
 ## 许可
 

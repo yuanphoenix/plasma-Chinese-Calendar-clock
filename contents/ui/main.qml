@@ -12,6 +12,10 @@ import "../js/holidays.js" as Holidays
  * 数据来源：
  *   农历换算 / 二十四节气：contents/js/lunar.js（内置 1900–2099 表 + 天文算法）
  *   法定节假日与调休：contents/js/holidays.js（由 scripts/gen-holidays.py 生成）
+ *
+ * 尺寸约定：
+ *   面板里的字号不写死，由面板实际给的高度反算（见 ClockCompact）；
+ *   展开的弹窗可以被拖拽改大小，内容按弹窗尺寸等比放大（见 uiScale）。
  */
 PlasmoidItem {
     id: root
@@ -26,15 +30,15 @@ PlasmoidItem {
 
     readonly property bool withSeconds: Plasmoid.configuration.showSeconds
 
-    // 面板字号：小 / 标准 / 大
-    readonly property real panelTimeScale: {
+    // 面板字号：小 / 标准 / 大 —— 表示用掉面板可用高度的多少
+    readonly property real panelOccupy: {
         switch (Plasmoid.configuration.panelTimeScale) {
         case "small":
-            return 0.95
+            return 0.90
         case "large":
-            return 1.45
+            return 1.0
         default:
-            return 1.15
+            return 0.97
         }
     }
 
@@ -65,6 +69,9 @@ PlasmoidItem {
         return ""
     }
 
+    // 公历日期（面板用）
+    readonly property string solarDateText: (now.getMonth() + 1) + "月" + now.getDate() + "日"
+
     preferredRepresentation: compactRepresentation
 
     Timer {
@@ -82,18 +89,20 @@ PlasmoidItem {
                     + (today.termToday !== "" ? "　" + today.termToday : "")
                     + (holidayBadge !== "" ? "　" + holidayBadge : "")
 
-    // ===== 面板：只显示时间（第二行、字号可配置） =====
+    // ===== 面板：时间（可带日期，字号随面板高度自适应） =====
     // 说明：compactRepresentation 的根必须是 MouseArea——
     //   Plasma 6 不会替 applet 处理点击，数字时钟组件自己就是这么做的；
     //   同时要把 Layout.minimumWidth/preferredWidth 绑到内容宽度，
     //   否则面板按 0 宽布局，内容会溢出到屏幕边缘被裁掉。
+    //   高度反过来由面板给（Layout.fillHeight），所以 implicitHeight 必须是常量，
+    //   否则「字号 ← 高度 ← 内容高度 ← 字号」会形成绑定环。
     compactRepresentation: MouseArea {
         id: compactMouse
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         Layout.fillHeight: true
         implicitWidth: compactClock.implicitWidth + Kirigami.Units.smallSpacing
-        implicitHeight: Math.max(compactClock.implicitHeight + 2, Kirigami.Units.gridUnit * 1.5)
+        implicitHeight: Kirigami.Units.gridUnit * 1.55
         Layout.minimumWidth: implicitWidth
         Layout.preferredWidth: Layout.minimumWidth
         Layout.maximumWidth: Layout.minimumWidth
@@ -106,15 +115,17 @@ PlasmoidItem {
         ClockCompact {
             id: compactClock
             anchors.centerIn: parent
+            availableHeight: compactMouse.height
+            occupy: root.panelOccupy
             timeText: root.timeText(root.now, root.withSeconds)
-            timeScale: root.panelTimeScale
             subLineMode: Plasmoid.configuration.panelSubLine
+            inlineText: Plasmoid.configuration.panelSubLine === "solarInline" ? root.solarDateText : ""
             subText: {
                 if (Plasmoid.configuration.panelSubLine === "lunar") {
                     return root.today.main
                 }
                 if (Plasmoid.configuration.panelSubLine === "solar") {
-                    return (root.now.getMonth() + 1) + "月" + root.now.getDate() + "日"
+                    return root.solarDateText
                 }
                 return ""
             }
@@ -122,54 +133,29 @@ PlasmoidItem {
     }
 
     // ===== 点击展开：时间 + 月历 =====
-    fullRepresentation: Item {
-        id: fullRoot
-        implicitWidth: calendar.implicitWidth
-        implicitHeight: fullColumn.implicitHeight + Kirigami.Units.largeSpacing
-
-        ColumnLayout {
-            id: fullColumn
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: parent.top
-                leftMargin: calendar.contentMargins
-                rightMargin: calendar.contentMargins
-                topMargin: Kirigami.Units.largeSpacing
+    // 弹窗本身可拖拽改大小（Plasma 的 AppletPopup 支持），内容放在 PopupView 里，
+    // 按弹窗实际尺寸等比缩放，放大后铺满、字号一起变大。
+    fullRepresentation: PopupView {
+        timeText: root.timeText(root.now, root.withSeconds)
+        dateText: root.now.getFullYear() + "年" + (root.now.getMonth() + 1)
+                  + "月" + root.now.getDate() + "日 " + root.weekdayName(root.now)
+        lunarText: root.today.chinese
+                   + (Plasmoid.configuration.showGanzhi
+                      ? "　" + root.today.ganzhi + "年" : "")
+        extraText: {
+            var parts = []
+            if (root.today.termToday !== "") {
+                parts.push(root.today.termToday)
             }
-            spacing: Kirigami.Units.smallSpacing
-
-            ClockHeader {
-                Layout.fillWidth: true
-                timeText: root.timeText(root.now, root.withSeconds)
-                dateText: root.now.getFullYear() + "年" + (root.now.getMonth() + 1)
-                          + "月" + root.now.getDate() + "日 " + root.weekdayName(root.now)
-                lunarText: root.today.chinese
-                           + (Plasmoid.configuration.showGanzhi
-                              ? "　" + root.today.ganzhi + "年" : "")
-                extraText: {
-                    var parts = []
-                    if (root.today.termToday !== "") {
-                        parts.push(root.today.termToday)
-                    }
-                    if (root.holidayBadge !== "") {
-                        parts.push(root.holidayBadge)
-                    }
-                    return parts.join("　")
-                }
-                extraIsWarning: root.todayHoliday.status === "workday"
+            if (root.holidayBadge !== "") {
+                parts.push(root.holidayBadge)
             }
-
-            CalendarView {
-                id: calendar
-                Layout.fillWidth: true
-                showTodayCard: false
-                contentMargins: 0
-                showFestivals: Plasmoid.configuration.showFestivals
-                showTerms: Plasmoid.configuration.showTerms
-                showGanzhi: Plasmoid.configuration.showGanzhi
-                showHolidayMarks: Plasmoid.configuration.showHolidayMarks
-            }
+            return parts.join("　")
         }
+        extraIsWarning: root.todayHoliday.status === "workday"
+        showFestivals: Plasmoid.configuration.showFestivals
+        showTerms: Plasmoid.configuration.showTerms
+        showGanzhi: Plasmoid.configuration.showGanzhi
+        showHolidayMarks: Plasmoid.configuration.showHolidayMarks
     }
 }

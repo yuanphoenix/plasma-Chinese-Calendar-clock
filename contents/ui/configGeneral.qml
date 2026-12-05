@@ -22,13 +22,14 @@ Kirigami.FormLayout {
 
     QQC2.ComboBox {
         id: subLineCombo
-        Kirigami.FormData.label: "面板第二行："
+        Kirigami.FormData.label: "面板日期："
         textRole: "text"
         valueRole: "value"
         model: [
-            { text: "农历日（廿九）", value: "lunar" },
-            { text: "公历日期（11月7日）", value: "solar" },
-            { text: "不显示", value: "none" }
+            { text: "不显示", value: "none" },
+            { text: "公历日期（第二行）", value: "solar" },
+            { text: "农历日（第二行）", value: "lunar" },
+            { text: "公历日期（时间右侧，字更大）", value: "solarInline" }
         ]
     }
 
@@ -40,8 +41,17 @@ Kirigami.FormLayout {
         model: [
             { text: "小", value: "small" },
             { text: "标准", value: "normal" },
-            { text: "大", value: "large" }
+            { text: "大（占满面板高度）", value: "large" }
         ]
+    }
+
+    QQC2.Label {
+        Kirigami.FormData.label: " "
+        text: "字号按面板高度自动计算：把面板调厚，字就跟着变大。"
+        font.pointSize: Kirigami.Theme.smallFont.pointSize
+        color: Kirigami.Theme.disabledTextColor
+        wrapMode: Text.WordWrap
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 22
     }
 
     Item {

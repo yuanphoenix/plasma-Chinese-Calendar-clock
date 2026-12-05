@@ -25,6 +25,8 @@ Window {
             timeText: "11:24"
             subLineMode: "lunar"
             subText: "廿九"
+            occupy: 0.97
+            availableHeight: 28
         }
     }
 

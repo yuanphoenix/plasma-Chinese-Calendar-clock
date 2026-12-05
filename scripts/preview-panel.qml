@@ -30,6 +30,8 @@ Window {
             anchors.centerIn: parent
             timeText: "14:32"
             subLineMode: "none"
+            occupy: 0.97
+            availableHeight: 28
         }
     }
 
