@@ -97,6 +97,9 @@ kpackagetool6 --type Plasma/Applet --install dist/io.github.yuanphoenix.lunarclo
   观感和上游数字时钟一致；64 厚面板则是 28px + 16px。
 - 单行模式只按档位占用部件框（44 厚面板：小 13 / 标准 14 / 大 15px），不再顶满。
 - 农历月名：十一月、十二月用通行俗名「冬月」「腊月」，闰月加「闰」前缀。
+- **数字等宽排版**：面板宽度由内容决定，而 `1` 比 `8` 窄，秒数每跳一次宽度就变一次、面板跟着左右抖。
+  这里用 `FontMetrics.advanceWidth()` 把每个数字都按「最宽的那个数字」量宽度并固定 `Layout.preferredWidth`，
+  宽度与秒数无关（实测六个不同时刻都是 74px）。
 
 展开视图（`PopupView.qml`）反过来按**弹窗实际尺寸**缩放：Plasma 的 `AppletPopup`
 本来就可拖拽改大小（拖动边缘），缩放系数取宽高两个比例的几何平均值（限制在 0.75–2.4 倍），

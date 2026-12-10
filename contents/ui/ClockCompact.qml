@@ -66,6 +66,44 @@ ColumnLayout {
 
     readonly property int timePx: Math.max(6, Math.floor(timeLineH / lineRatioTime))
     readonly property int subPx: Math.max(6, Math.floor(subLineH / lineRatioSub))
+    readonly property int inlinePx: Math.max(6, Math.round(timePx * 0.52))
+
+    // 等宽排版：数字逐个按「最宽的那个数字」量宽度。
+    // 否则 1 比 8 窄，秒数每跳一次标签就宽一点，面板跟着左右抖。
+    FontMetrics {
+        id: tmTime
+        font.family: Kirigami.Theme.defaultFont.family
+        font.weight: Font.DemiBold
+        font.pixelSize: compact.timePx
+    }
+    FontMetrics {
+        id: tmSub
+        font.family: Kirigami.Theme.defaultFont.family
+        font.pixelSize: compact.subPx
+    }
+    FontMetrics {
+        id: tmInline
+        font.family: Kirigami.Theme.defaultFont.family
+        font.pixelSize: compact.inlinePx
+    }
+    function stableWidth(text, metrics) {
+        if (!text) {
+            return 0
+        }
+        var widestDigit = 0
+        for (var d = 0; d < 10; d++) {
+            widestDigit = Math.max(widestDigit, metrics.advanceWidth("" + d))
+        }
+        var w = 0
+        for (var i = 0; i < text.length; i++) {
+            var ch = text.charAt(i)
+            w += (ch >= "0" && ch <= "9") ? widestDigit : metrics.advanceWidth(ch)
+        }
+        return Math.ceil(w)
+    }
+    readonly property real timeWidth: stableWidth(timeText, tmTime)
+    readonly property real subWidth: stableWidth(subText, tmSub)
+    readonly property real inlineWidth: stableWidth(inlineText, tmInline)
 
     RowLayout {
         id: timeRow
@@ -75,6 +113,8 @@ ColumnLayout {
 
         Text {
             text: compact.timeText
+            Layout.preferredWidth: compact.timeWidth
+            horizontalAlignment: Text.AlignHCenter
             font.pixelSize: compact.timePx
             font.weight: Font.DemiBold
             color: Kirigami.Theme.textColor
@@ -84,7 +124,9 @@ ColumnLayout {
         Text {
             visible: compact.hasInlineText
             text: compact.inlineText
-            font.pixelSize: Math.max(6, Math.round(compact.timePx * 0.52))
+            Layout.preferredWidth: compact.inlineWidth
+            horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: compact.inlinePx
             color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
                            Kirigami.Theme.textColor.b, 0.72)
             verticalAlignment: Text.AlignVCenter
@@ -96,6 +138,8 @@ ColumnLayout {
         Layout.preferredHeight: compact.hasSubLine ? compact.subLineH : 0
         visible: compact.hasSubLine
         text: compact.subText
+        Layout.preferredWidth: compact.subWidth
+        horizontalAlignment: Text.AlignHCenter
         font.pixelSize: compact.subPx
         color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
                        Kirigami.Theme.textColor.b, 0.72)
