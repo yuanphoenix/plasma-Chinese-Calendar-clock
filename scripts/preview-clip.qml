@@ -10,17 +10,18 @@ Window {
     id: win
     visible: true
     width: 620
-    height: 330
+    height: 380
     color: "#eef1f3"
 
     function probe(name, obj, budget) {
         var h = Math.ceil(obj.implicitHeight)
+        var panelH = budget + 16          // 面板厚度 = 部件框 + 上下各 8px 留白
         console.log(name,
-                    "| 预算", budget,
+                    "| 部件框", budget, "| 面板", panelH,
                     "| 时间", obj.timePx + "px",
                     "| 小字", obj.subPx + "px",
                     "| 内容", Math.ceil(obj.implicitWidth) + "x" + h,
-                    h <= budget ? "→ 不裁" : "→ 溢出!")
+                    h <= budget ? "→ 框内" : (h <= panelH ? "→ 溢出到留白（可见）" : "→ 超出面板!"))
     }
 
     Column {
@@ -41,7 +42,7 @@ Window {
                 id: row
                 required property var modelData
                 width: 596
-                height: row.modelData.budget + 6
+                height: row.modelData.budget + 22
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
@@ -54,13 +55,12 @@ Window {
                 Rectangle {
                     x: 175
                     anchors.verticalCenter: parent.verticalCenter
-                    width: bar.implicitWidth + 20
-                    height: row.modelData.budget
+                    width: bar.implicitWidth + 24
+                    height: row.modelData.budget + 16   // 面板真实厚度
                     radius: 3
                     color: "#f7f8fa"
                     border.width: 1
                     border.color: "#c9ced4"
-                    clip: true
 
                     ClockCompact {
                         id: bar

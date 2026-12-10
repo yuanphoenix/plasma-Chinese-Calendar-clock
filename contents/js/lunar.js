@@ -135,9 +135,15 @@ function lunarDayName(day) {
 }
 
 // 农历日 -> 日历里显示的短名：初一显示月名，其余显示日名
+// 农历月名：十一月/十二月 用通行俗名「冬月」「腊月」，其余用 正/二/…/十月
+function lunarMonthLabel(l) {
+    var name = l.month === 11 ? "冬" : (l.month === 12 ? "腊" : lunarMonthNames[l.month - 1])
+    return (l.isLeap ? "闰" : "") + name + "月"
+}
+
 function lunarDayLabel(l) {
     if (l.day === 1) {
-        return (l.isLeap ? "闰" : "") + lunarMonthNames[l.month - 1] + "月"
+        return lunarMonthLabel(l)
     }
     return lunarDayNames[l.day - 1]
 }
@@ -261,7 +267,7 @@ function dayLabels(y, m, d, terms, opts) {
         isLeap: l.isLeap,
         term: term,
         festival: fest,
-        chinese: (l.isLeap ? "闰" : "") + lunarMonthNames[l.month - 1] + "月" + lunarDayNames[l.day - 1]
+        chinese: lunarMonthLabel(l) + lunarDayNames[l.day - 1]
     }
 }
 
@@ -316,7 +322,7 @@ if (typeof module !== "undefined" && module.exports) {
     module.exports = {
         solarToLunar: solarToLunar, solarTermDate: solarTermDate,
         solarTermsOfYear: solarTermsOfYear, termNames: termNames,
-        dayLabels: dayLabels, lunarDayLabel: lunarDayLabel,
+        dayLabels: dayLabels, lunarDayLabel: lunarDayLabel, lunarMonthLabel: lunarMonthLabel,
         ganzhiYear: ganzhiYear, zodiac: zodiac, monthGrid: monthGrid,
         prevDate: prevDate, todayInfo: todayInfo
     }

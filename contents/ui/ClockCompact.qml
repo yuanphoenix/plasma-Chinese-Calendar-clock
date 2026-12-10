@@ -25,16 +25,18 @@ ColumnLayout {
 
     readonly property real budget: availableHeight > 0 ? availableHeight
                                                        : Kirigami.Units.gridUnit * 1.55
-    readonly property real textHeight: budget * Math.max(0.5, Math.min(1.0, occupy))
+    // 面板给部件的框（44 厚面板 → 28px）上下还有各 8px 留白，系统数字时钟就是
+    // 把两行整体放大、居中溢出到留白里画，所以看着更大。两行模式照做（最多多要 12px），
+    // 单行模式仍按档位占用，用户已按自己喜好调过。
+    readonly property real twoLineHeight: Math.min(budget * 1.35, budget + 12)
+    readonly property real textHeight: hasSubLine ? twoLineHeight
+                                                  : budget * Math.max(0.5, Math.min(1.0, occupy))
     readonly property bool hasSubLine: (subLineMode === "lunar" || subLineMode === "solar")
                                        && subText !== ""
     readonly property bool hasInlineText: subLineMode === "solarInline" && inlineText !== ""
 
     spacing: 0
 
-    // 字体本身的行高系数（行高 ÷ 字号）。用 pixelSize 而不是 pointSize：
-    // pointSize 会按 DPI 四舍五入成像素，反算出来的行高常常多 1–2px，
-    // 两行加起来就超出面板高度被裁。pixelSize 与部件几何是同一套单位，可控。
     FontMetrics {
         id: fmTime
         font.family: Kirigami.Theme.defaultFont.family
@@ -46,19 +48,21 @@ ColumnLayout {
         font.family: Kirigami.Theme.defaultFont.family
         font.pixelSize: 100
     }
-    readonly property real lineRatioTime: Math.max(1, fmTime.height / 100)
-    readonly property real lineRatioSub: Math.max(1, fmSub.height / 100)
 
     // 两行模式的行占比：面板越薄，第二行越难读，就多分一点给它
     // （28px → 第二行 45%，48px → 36%，中间线性过渡）
     readonly property real subShare: Math.max(0.36, Math.min(0.45, 0.45 - (budget - 28) * 0.0045))
 
-    // 两行模式没有余量可分，直接占满面板高度（档位只影响纯时间）；
+    // 两行：按 textHeight（含面板留白）分给时间和日期；
     // 日期放右侧是一行，也占满高度——这个档位存在的意义就是「日期要大」。
-    readonly property real timeLineH: hasSubLine ? Math.floor(budget * (1 - subShare))
+    readonly property real timeLineH: hasSubLine ? Math.floor(textHeight * (1 - subShare))
                                  : hasInlineText ? Math.floor(budget)
                                  : Math.floor(textHeight)
-    readonly property real subLineH: hasSubLine ? Math.max(0, Math.floor(budget) - timeLineH) : 0
+    readonly property real subLineH: hasSubLine ? Math.max(0, Math.floor(textHeight) - timeLineH) : 0
+
+    // 字体本身的行高系数（行高 ÷ 字号），用 FontMetrics 现量，换主题字体也不会算错
+    readonly property real lineRatioTime: Math.max(1, fmTime.height / 100)
+    readonly property real lineRatioSub: Math.max(1, fmSub.height / 100)
 
     readonly property int timePx: Math.max(6, Math.floor(timeLineH / lineRatioTime))
     readonly property int subPx: Math.max(6, Math.floor(subLineH / lineRatioSub))

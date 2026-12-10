@@ -123,7 +123,8 @@ PlasmoidItem {
             inlineText: Plasmoid.configuration.panelSubLine === "solarInline" ? root.solarDateText : ""
             subText: {
                 if (Plasmoid.configuration.panelSubLine === "lunar") {
-                    return root.today.main
+                    // 带上月份，免得只看到「初二」分不清是冬月还是腊月
+                    return root.today.chinese
                 }
                 if (Plasmoid.configuration.panelSubLine === "solar") {
                     return root.solarDateText

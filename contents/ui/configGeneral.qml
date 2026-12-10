@@ -28,7 +28,7 @@ Kirigami.FormLayout {
         model: [
             { text: "不显示", value: "none" },
             { text: "公历日期（第二行）", value: "solar" },
-            { text: "农历日（第二行）", value: "lunar" },
+            { text: "农历日（第二行，带月份）", value: "lunar" },
             { text: "公历日期（时间右侧，字更大）", value: "solarInline" }
         ]
     }
